@@ -3,6 +3,7 @@ package com.lieval.stackables;
 import com.lieval.stackables.config.StackableConfig;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
@@ -10,7 +11,7 @@ public class StackableCommands {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("stackable")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("set")
                     .then(Commands.argument("amount", IntegerArgumentType.integer(1, 999999))
                         .executes(context -> {

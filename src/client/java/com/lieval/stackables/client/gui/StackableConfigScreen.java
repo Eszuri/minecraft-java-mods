@@ -67,8 +67,8 @@ public class StackableConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, Component.literal("§6§lStackable Items Settings"), this.width / 2, this.height / 2 - 50, 0xFFFFFF);
     }
 }

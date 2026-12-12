@@ -56,7 +56,7 @@ public abstract class ItemStackMixin implements ItemInstance {
     }
 
     @Inject(method = "applyDamage", at = @At("TAIL"))
-    private void stackable_resetDurabilityOnBreak(int amount, net.minecraft.server.level.ServerPlayer player, java.util.function.Consumer<net.minecraft.world.item.Item> onBreak, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+    private void stackable_resetDurabilityOnBreak(int amount, net.minecraft.server.level.ServerPlayer player, java.util.function.Consumer<ItemStack> onBreak, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
         ItemStack self = (ItemStack) (Object) this;
         if (self.isBroken() && !self.isEmpty()) {
             self.setDamageValue(0);
