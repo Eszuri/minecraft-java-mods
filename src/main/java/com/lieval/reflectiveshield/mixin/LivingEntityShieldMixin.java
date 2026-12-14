@@ -87,7 +87,7 @@ public abstract class LivingEntityShieldMixin {
         method = "applyItemBlocking",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/world/item/component/BlocksAttacks;resolveBlockedDamage(Lnet/minecraft/world/damagesource/DamageSource;FD)F"
+            target = "Lnet/minecraft/world/item/component/BlocksAttacks;resolveBlockedDamage(Lnet/minecraft/world/damagesource/DamageSource;FD)Ljava/util/Optional;"
         ),
         index = 2
     )
@@ -99,8 +99,9 @@ public abstract class LivingEntityShieldMixin {
     }
 
     @Inject(method = "applyItemBlocking", at = @At("RETURN"))
-    private void reflectiveShield_onApplyItemBlockingSound(ServerLevel level, DamageSource damageSource, float amount, CallbackInfoReturnable<Float> cir) {
-        if (cir.getReturnValue() > 0.0F) {
+    private void reflectiveShield_onApplyItemBlockingSound(ServerLevel level, DamageSource damageSource, float amount, CallbackInfoReturnable<Optional<Float>> cir) {
+        float blocked = cir.getReturnValue().orElse(0.0F);
+        if (blocked > 0.0F) {
             LivingEntity defender = (LivingEntity) (Object) this;
             level.playSound(
                 null,
@@ -115,7 +116,7 @@ public abstract class LivingEntityShieldMixin {
 
             if ((Object) this instanceof Player && !damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
                 if (!(damageSource.getDirectEntity() instanceof LivingEntity) && damageSource.getEntity() instanceof LivingEntity attacker) {
-                    this.blockUsingItem(level, attacker, damageSource, amount, cir.getReturnValue() >= amount);
+                    this.blockUsingItem(level, attacker, damageSource, amount, blocked >= amount);
                 }
             }
         }
