@@ -1,0 +1,22 @@
+{
+	"required": true,
+	"package": "com.lieval.xrayspyglass.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AbstractClientPlayerMixin",
+		"BlockEntityRenderDispatcherMixin",
+		"BlockMixin",
+		"GameRendererMixin",
+		"LightmapMixin",
+		"LightmapRenderStateExtractorMixin",
+		"LevelExtractorMixin",
+		"MinecraftGlowingMixin",
+		"OptionInstanceMixin",
+		"OptionsMixin",
+		"DebugRendererMixin",
+		"HudSpyglassMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -1,0 +1,44 @@
+{
+	"schemaVersion": 1,
+	"id": "xray_spyglass",
+	"version": "${version}",
+	"name": "X-Ray Spyglass",
+	"description": "Activates X-Ray ESP and Full Brightness night vision exclusively when using the Spyglass.",
+	"authors": [
+		"Lieval"
+	],
+	"contact": {},
+	"license": "MIT",
+	"icon": "assets/xray_spyglass/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.lieval.xrayspyglass.XRaySpyglassMod"
+		],
+		"client": [
+			"com.lieval.xrayspyglass.client.XRaySpyglassClientMod"
+		],
+		"modmenu": [
+			"com.lieval.xrayspyglass.client.XRaySpyglassModMenu"
+		]
+	},
+	"mixins": [
+		"xray_spyglass.mixins.json",
+		{
+			"config": "xray_spyglass.client.mixins.json",
+			"environment": "client"
+		},
+		{
+			"config": "xray_spyglass.sodium.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.4",
+		"java": ">=25"
+	},
+	"recommends": {
+		"modmenu": "*"
+	}
+}

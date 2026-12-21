@@ -1,0 +1,14 @@
+{
+	"required": false,
+	"package": "com.lieval.xrayspyglass.client.mixin.sodium",
+	"compatibilityLevel": "JAVA_25",
+	"plugin": "com.lieval.xrayspyglass.client.mixin.sodium.SodiumMixinPlugin",
+	"client": [
+		"SodiumBlockRendererMixin",
+		"SodiumAbstractBlockRenderContextMixin",
+		"SodiumFluidRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}
