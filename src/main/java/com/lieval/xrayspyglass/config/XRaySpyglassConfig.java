@@ -41,6 +41,9 @@ public class XRaySpyglassConfig {
     // Highlight chests, barrels, and shulker boxes
     public boolean showChests = true;
 
+    // Highlight generated world structures (villages, temples, strongholds, etc.)
+    public boolean showStructures = false;
+
     // Highlight monster spawners (Always ON)
     public boolean showSpawners = true;
 

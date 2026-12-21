@@ -23,6 +23,7 @@ public class XRaySpyglassConfigScreen extends Screen {
     private boolean glowEntities;
     private boolean showChests;
     private boolean showOres;
+    private boolean showStructures;
 
     private final List<Button> featureButtons = new ArrayList<>();
     private Button glowEntitiesBtn;
@@ -40,6 +41,7 @@ public class XRaySpyglassConfigScreen extends Screen {
         this.glowEntities = this.config.glowEntities;
         this.showChests = this.config.showChests;
         this.showOres = this.config.showOres;
+        this.showStructures = this.config.showStructures;
     }
 
     @Override
@@ -145,10 +147,21 @@ public class XRaySpyglassConfigScreen extends Screen {
                 .build();
         this.featureButtons.add(addRenderableWidget(showOresBtn));
 
+        Button showStructuresBtn = Button.builder(
+                getShowStructuresComponent(),
+                btn -> {
+                    this.showStructures = !this.showStructures;
+                    btn.setMessage(getShowStructuresComponent());
+                })
+                .bounds(leftX, startY + rowGap * 4, btnWidth, btnHeight)
+                .tooltip(Tooltip.create(Component.literal("Show generated world structures (villages, temples, strongholds, etc.) through walls. Requires the mod on the server.")))
+                .build();
+        this.featureButtons.add(addRenderableWidget(showStructuresBtn));
+
         Button applyBtn = Button.builder(
                 Component.literal("§aApply"),
                 btn -> saveAndClose())
-                .bounds(leftX, startY + rowGap * 4 + 10, btnWidth * 2 + 10, btnHeight)
+                .bounds(leftX, startY + rowGap * 5 + 10, btnWidth * 2 + 10, btnHeight)
                 .build();
         addRenderableWidget(applyBtn);
 
@@ -194,6 +207,10 @@ public class XRaySpyglassConfigScreen extends Screen {
         return Component.literal("Show Ores: " + (this.showOres ? "§aON" : "§cOFF"));
     }
 
+    private Component getShowStructuresComponent() {
+        return Component.literal("Show Structures: " + (this.showStructures ? "§aON" : "§cOFF"));
+    }
+
     private void saveAndClose() {
         this.config.enabled = this.enabled;
         this.config.fullbright = this.fullbright;
@@ -203,6 +220,7 @@ public class XRaySpyglassConfigScreen extends Screen {
         this.config.glowEntities = this.glowEntities;
         this.config.showChests = this.showChests;
         this.config.showOres = this.showOres;
+        this.config.showStructures = this.showStructures;
         this.config.showSpawners = true; // Always ON
         this.config.classicXRay = true;
         this.config.wireframe = false;
