@@ -29,7 +29,7 @@ public abstract class SodiumBlockRendererMixin {
     @Inject(method = "renderModel", at = @At("HEAD"), cancellable = true)
     private void onRenderModel(BlockStateModel model, BlockState state, BlockPos pos, BlockPos offset, CallbackInfo ci) {
         if (XRaySpyglassClientMod.isClassicXRayActive()) {
-            if (!XRayBlockScanner.isTargetBlock(state.getBlock())) {
+            if (!XRayBlockScanner.isTargetBlock(state.getBlock(), pos)) {
                 ci.cancel();
             }
         }

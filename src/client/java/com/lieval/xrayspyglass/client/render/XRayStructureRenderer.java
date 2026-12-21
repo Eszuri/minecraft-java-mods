@@ -3,85 +3,94 @@ package com.lieval.xrayspyglass.client.render;
 import com.lieval.xrayspyglass.client.XRaySpyglassClientMod;
 import com.lieval.xrayspyglass.config.XRaySpyglassConfig;
 import com.lieval.xrayspyglass.network.StructureSyncPayload;
+import com.lieval.xrayspyglass.network.StructureSyncPayload.Entry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public final class XRayStructureRenderer {
+    private record Snapshot(ResourceKey<Level> dimension, Set<Entry> entries, Map<Long, List<Entry>> chunks) {}
 
-    private static final int COLOR = 0xFFFF00FF;
-
-    private static volatile List<StructureSyncPayload.Entry> entries = List.of();
-    private static volatile boolean serverSupported = false;
+    private static volatile Snapshot snapshot = new Snapshot(null, Set.of(), Map.of());
+    private static boolean serverSupported;
 
     private XRayStructureRenderer() {
     }
 
     public static void accept(StructureSyncPayload payload) {
-        entries = payload.entries();
         serverSupported = true;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !mc.level.dimension().equals(payload.dimension())) {
+            return;
+        }
+
+        Set<Entry> entries = Set.copyOf(payload.entries());
+        Snapshot previous = snapshot;
+        if (payload.dimension().equals(previous.dimension()) && entries.equals(previous.entries())) {
+            return;
+        }
+
+        Map<Long, List<Entry>> chunks = new HashMap<>();
+        for (Entry entry : entries) {
+            for (int x = entry.minX() >> 4; x <= entry.maxX() >> 4; x++) {
+                for (int z = entry.minZ() >> 4; z <= entry.maxZ() >> 4; z++) {
+                    chunks.computeIfAbsent(ChunkPos.pack(x, z), key -> new ArrayList<>()).add(entry);
+                }
+            }
+        }
+        chunks.replaceAll((key, values) -> List.copyOf(values));
+        snapshot = new Snapshot(payload.dimension(), entries, Map.copyOf(chunks));
+
+        if (XRaySpyglassConfig.getInstance().showStructures && XRaySpyglassClientMod.isClassicXRayActive()
+                && mc.levelExtractor != null) {
+            Set<Entry> changed = new HashSet<>(entries);
+            changed.removeAll(previous.entries());
+            Set<Entry> removed = new HashSet<>(previous.entries());
+            removed.removeAll(entries);
+            changed.addAll(removed);
+            for (Entry entry : changed) {
+                mc.levelExtractor.setBlocksDirty(entry.minX() - 1, entry.minY() - 1, entry.minZ() - 1,
+                        entry.maxX() + 1, entry.maxY() + 1, entry.maxZ() + 1);
+            }
+        }
+    }
+
+    public static boolean contains(BlockPos pos) {
+        if (!XRaySpyglassConfig.getInstance().showStructures) {
+            return false;
+        }
+        List<Entry> pieces = snapshot.chunks().get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+        if (pieces != null) {
+            for (Entry piece : pieces) {
+                if (piece.contains(pos.getX(), pos.getY(), pos.getZ())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static void reset() {
-        entries = List.of();
+        snapshot = new Snapshot(null, Set.of(), Map.of());
         serverSupported = false;
     }
 
-    public static void clearEntries() {
-        entries = List.of();
+    public static void updateDimension(ResourceKey<Level> dimension) {
+        if (!dimension.equals(snapshot.dimension())) {
+            snapshot = new Snapshot(dimension, Set.of(), Map.of());
+        }
     }
 
     public static boolean isServerSupported() {
         return serverSupported;
-    }
-
-    public static void render(Frustum frustum) {
-        XRaySpyglassConfig config = XRaySpyglassConfig.getInstance();
-        if (!config.showStructures || !XRaySpyglassClientMod.isScopingWithSpyglass()) {
-            return;
-        }
-
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
-            return;
-        }
-
-        BlockPos playerPos = mc.player.blockPosition();
-        for (StructureSyncPayload.Entry entry : entries) {
-            AABB box = new AABB(
-                    entry.minX(), entry.minY(), entry.minZ(),
-                    entry.maxX() + 1.0, entry.maxY() + 1.0, entry.maxZ() + 1.0);
-
-            if (frustum != null && !frustum.isVisible(box)) {
-                continue;
-            }
-
-            Gizmos.cuboid(box, GizmoStyle.stroke(COLOR, 2.0f)).setAlwaysOnTop();
-
-            BlockPos center = BlockPos.containing(box.getCenter());
-            int dist = (int) Math.round(Math.sqrt(center.distSqr(playerPos)));
-            Gizmos.billboardTextOverBlock(label(entry.structure()) + " • " + dist + "m", center, 0, COLOR, 0.015f);
-        }
-    }
-
-    private static String label(Identifier id) {
-        String path = id.getPath().replace('_', ' ');
-        StringBuilder name = new StringBuilder(path.length());
-        boolean capitalize = true;
-        for (int i = 0; i < path.length(); i++) {
-            char c = path.charAt(i);
-            name.append(capitalize ? Character.toUpperCase(c) : c);
-            capitalize = c == ' ';
-        }
-
-        return "minecraft".equals(id.getNamespace())
-                ? name.toString()
-                : id.getNamespace() + ": " + name;
     }
 }

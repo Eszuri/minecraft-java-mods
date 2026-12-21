@@ -146,6 +146,11 @@ public class XRayBlockScanner {
         return false;
     }
 
+    public static boolean isTargetBlock(Block block, BlockPos pos) {
+        return isTargetBlock(block) || (!isContainerBlock(block) && !TARGET_BLOCKS.containsKey(block)
+                && XRayStructureRenderer.contains(pos));
+    }
+
     private static boolean isContainerBlock(Block block) {
         return block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST || block == Blocks.BARREL
                 || block == Blocks.ENDER_CHEST || block == Blocks.SHULKER_BOX

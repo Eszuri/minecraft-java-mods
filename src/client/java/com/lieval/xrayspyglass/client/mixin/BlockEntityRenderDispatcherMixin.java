@@ -22,7 +22,7 @@ public abstract class BlockEntityRenderDispatcherMixin {
         CallbackInfoReturnable<S> cir
     ) {
         if (XRaySpyglassClientMod.isClassicXRayActive()) {
-            if (blockEntity != null && !XRayBlockScanner.isTargetBlock(blockEntity.getBlockState().getBlock())) {
+            if (blockEntity != null && !XRayBlockScanner.isTargetBlock(blockEntity.getBlockState().getBlock(), blockEntity.getBlockPos())) {
                 cir.setReturnValue(null);
             }
         }

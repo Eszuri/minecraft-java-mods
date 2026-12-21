@@ -2,6 +2,7 @@ package com.lieval.xrayspyglass.client.mixin;
 
 import com.lieval.xrayspyglass.client.XRaySpyglassClientMod;
 import com.lieval.xrayspyglass.client.render.XRayBlockScanner;
+import com.lieval.xrayspyglass.config.XRaySpyglassConfig;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,7 +18,7 @@ public abstract class BlockMixin {
         if (XRaySpyglassClientMod.isClassicXRayActive()) {
             if (XRayBlockScanner.isTargetBlock(state.getBlock())) {
                 cir.setReturnValue(true);
-            } else {
+            } else if (!XRaySpyglassConfig.getInstance().showStructures) {
                 cir.setReturnValue(false);
             }
         }

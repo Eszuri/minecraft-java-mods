@@ -25,7 +25,6 @@ public final class StructureSyncServer {
 
     private static final int SYNC_INTERVAL_TICKS = 20;
     private static final int SYNC_RADIUS = 256;
-    private static final int MAX_ENTRIES_PER_PLAYER = 256;
 
     private StructureSyncServer() {
     }
@@ -34,7 +33,8 @@ public final class StructureSyncServer {
         ServerTickEvents.END_SERVER_TICK.register(StructureSyncServer::onEndTick);
         ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> {
             if (ServerPlayNetworking.canSend(listener.player, StructureSyncPayload.TYPE)) {
-                ServerPlayNetworking.send(listener.player, new StructureSyncPayload(List.of()));
+                ServerPlayNetworking.send(listener.player,
+                        new StructureSyncPayload(listener.player.level().dimension(), List.of()));
             }
         });
     }
@@ -45,17 +45,16 @@ public final class StructureSyncServer {
         }
 
         for (ServerLevel level : server.getAllLevels()) {
-            List<ServerPlayer> players = level.players();
+            List<ServerPlayer> players = level.players().stream()
+                    .filter(player -> ServerPlayNetworking.canSend(player, StructureSyncPayload.TYPE))
+                    .toList();
             if (players.isEmpty()) {
                 continue;
             }
 
             List<Entry> found = collectStructures(level);
             for (ServerPlayer player : players) {
-                if (!ServerPlayNetworking.canSend(player, StructureSyncPayload.TYPE)) {
-                    continue;
-                }
-                ServerPlayNetworking.send(player, new StructureSyncPayload(entriesNear(player, found)));
+                ServerPlayNetworking.send(player, new StructureSyncPayload(level.dimension(), entriesNear(player, found)));
             }
         }
     }
@@ -76,11 +75,13 @@ public final class StructureSyncServer {
                 }
 
                 Identifier id = key.get().identifier();
-                BoundingBox box = start.getBoundingBox();
-                Entry entry = new Entry(id, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
-                String dedupeKey = id + "|" + box.minX() + "," + box.minY() + "," + box.minZ()
-                        + "," + box.maxX() + "," + box.maxY() + "," + box.maxZ();
-                found.putIfAbsent(dedupeKey, entry);
+                for (var piece : start.getPieces()) {
+                    BoundingBox box = piece.getBoundingBox();
+                    Entry entry = new Entry(id, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+                    String dedupeKey = id + "|" + box.minX() + "," + box.minY() + "," + box.minZ()
+                            + "," + box.maxX() + "," + box.maxY() + "," + box.maxZ();
+                    found.putIfAbsent(dedupeKey, entry);
+                }
             }
         });
 
@@ -94,14 +95,16 @@ public final class StructureSyncServer {
 
         List<Entry> result = new ArrayList<>();
         for (Entry entry : found) {
-            int dx = Math.max(Math.max(entry.minX() - playerX, playerX - entry.maxX()), 0);
-            int dz = Math.max(Math.max(entry.minZ() - playerZ, playerZ - entry.maxZ()), 0);
+            double dx = Math.max(Math.max((double) entry.minX() - playerX, (double) playerX - entry.maxX()), 0);
+            double dz = Math.max(Math.max((double) entry.minZ() - playerZ, (double) playerZ - entry.maxZ()), 0);
             if (dx * dx + dz * dz > limit) {
                 continue;
             }
 
-            result.add(entry);
-            if (result.size() >= MAX_ENTRIES_PER_PLAYER) {
+            result.add(new Entry(entry.structure(),
+                    Math.max(entry.minX(), playerX - SYNC_RADIUS), entry.minY(), Math.max(entry.minZ(), playerZ - SYNC_RADIUS),
+                    Math.min(entry.maxX(), playerX + SYNC_RADIUS), entry.maxY(), Math.min(entry.maxZ(), playerZ + SYNC_RADIUS)));
+            if (result.size() >= StructureSyncPayload.MAX_ENTRIES) {
                 break;
             }
         }

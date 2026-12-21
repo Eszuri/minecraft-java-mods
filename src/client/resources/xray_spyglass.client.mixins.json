@@ -6,6 +6,8 @@
 		"AbstractClientPlayerMixin",
 		"BlockEntityRenderDispatcherMixin",
 		"BlockMixin",
+		"ModelBlockRendererMixin",
+		"IndigoBlockRendererMixin",
 		"GameRendererMixin",
 		"LightmapMixin",
 		"LightmapRenderStateExtractorMixin",
